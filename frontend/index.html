@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/favicon_io/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon_io/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon_io/favicon-16x16.png">
+  <link rel="manifest" href="/static/favicon_io/site.webmanifest">
+  <link rel="mask-icon" href="/static/favicon_io/safari-pinned-tab.svg" color="#5bbad5">
+  <meta name="msapplication-TileColor" content="#da532c">
+  <meta name="theme-color" content="#ffffff">
+  <title>AW Client Report Portal</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>AW Client Report Portal</h1>
+    </div>
+    <div class="client-picker">
+      <label for="clientSelect">Saved clients</label>
+      <select id="clientSelect" onchange="loadSelectedClient()">
+        <option value="">— New client —</option>
+      </select>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="profile" onclick="switchTab('profile')">Client profile</button>
+      <button class="tab" data-tab="quarterly" onclick="switchTab('quarterly')">Quarterly balances</button>
+      <button class="tab" data-tab="reports" onclick="switchTab('reports')">Reports</button>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <header class="page-header">
+      <h2 id="pageTitle">Client profile</h2>
+      <p id="pageSubtitle">One-time setup — static client information</p>
+    </header>
+
+    <!-- PROFILE -->
+    <section id="tab-profile" class="tab-panel active">
+      <div class="grid two">
+        <div class="card">
+          <h3>Identity</h3>
+          <label>Client ID<input id="id" placeholder="e.g. smith-001"></label>
+          <label>Primary name<input id="name" placeholder="Client name"></label>
+          <label>Spouse name<input id="spouse_name" placeholder="Spouse name (optional)"></label>
+          <div class="row">
+            <label>Date of birth<input id="dob" type="date"></label>
+            <label>Age<input id="age" type="number" min="0"></label>
+          </div>
+          <label>SSN (last 4)<input id="ssn_last4" maxlength="4" placeholder="1234"></label>
+        </div>
+        <div class="card">
+          <h3>Cashflow defaults</h3>
+          <label>Monthly salary<input id="monthly_salary" type="number" min="0" step="1000"></label>
+          <label>Agreed expense budget<input id="expense_budget" type="number" min="0" step="1000"></label>
+          <h3 class="mt">Account types held</h3>
+          <div class="checks">
+            <label><input id="has_retirement" type="checkbox" checked> Retirement</label>
+            <label><input id="has_non_retirement" type="checkbox" checked> Non-retirement</label>
+            <label><input id="has_joint" type="checkbox"> Joint</label>
+            <label><input id="has_trust" type="checkbox"> Trust</label>
+          </div>
+        </div>
+      </div>
+      <button class="primary" onclick="saveClient()">Save client profile</button>
+    </section>
+
+    <!-- QUARTERLY -->
+    <section id="tab-quarterly" class="tab-panel">
+      <div class="grid two">
+        <div class="card">
+          <h3>Retirement (by spouse)</h3>
+          <label>Spouse 1 — IRA<input id="spouse1_ira" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Spouse 1 — Roth<input id="spouse1_roth" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Spouse 2 — IRA<input id="spouse2_ira" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Spouse 2 — Roth<input id="spouse2_roth" type="number" min="0" oninput="updatePreview()"></label>
+        </div>
+        <div class="card">
+          <h3>Non-retirement & trust</h3>
+          <label>Brokerage<input id="brokerage" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Joint account<input id="joint_account" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Trust balance<input id="trust_balance" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Home value (Zillow)<input id="home_value" type="number" min="0" oninput="updatePreview()"></label>
+        </div>
+        <div class="card">
+          <h3>Liabilities</h3>
+          <label>Mortgage<input id="mortgage" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Other liabilities<input id="other_liabilities" type="number" min="0" oninput="updatePreview()"></label>
+        </div>
+        <div class="card">
+          <h3>Other cashflow (this quarter)</h3>
+          <label>Other inflow<input id="other_inflow" type="number" min="0" oninput="updatePreview()"></label>
+          <label>Other outflow<input id="other_outflow" type="number" min="0" oninput="updatePreview()"></label>
+        </div>
+      </div>
+      <button class="primary" onclick="saveClient()">Save balances</button>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="tab-reports" class="tab-panel">
+      <div class="grid two">
+        <div class="card calc-card">
+          <h3>Automated calculations</h3>
+          <div id="calcPreview" class="calc-grid"></div>
+        </div>
+        <div class="card">
+          <h3>Generate reports</h3>
+          <p class="hint">SACS = cashflow diagram · TCC = net worth chart</p>
+          <button class="primary" onclick="generateReport('both')">Generate SACS + TCC</button>
+          <div class="row mt">
+            <button class="secondary" onclick="generateReport('sacs')">SACS only</button>
+            <button class="secondary" onclick="generateReport('tcc')">TCC only</button>
+          </div>
+          <div id="reportActions" class="report-actions hidden">
+            <h3 class="mt">Export</h3>
+            <div id="downloadLinks"></div>
+            <p class="canva-hint">For Canva: download the PDF, then use <strong>Upload → PDF</strong> in Canva for last-minute edits.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="status" class="status"></div>
+    <div id="spinner" class="spinner hidden"></div>
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
